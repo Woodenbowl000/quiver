@@ -31,8 +31,9 @@ static int64_t parse_size(const wchar_t *s) {
     return (int64_t)v;
 }
 
-static void usage(void) {
+static void usage(FILE *stream) {
     fputs("usage: quiver-cli URL [options]\n"
+          "  -h, --help    show this help and exit\n"
           "  -d DIR        save into DIR (default: current folder)\n"
           "  -o NAME       file name (default: from the server)\n"
           "  -n N          connections to start with (default 8)\n"
@@ -43,12 +44,12 @@ static void usage(void) {
           "  -H 'K: V'     extra header (repeatable)\n"
           "  -q            no progress line\n"
           "  --json        print a JSON summary line at the end\n"
-          "Ctrl+C pauses; run the same command again to resume.\n", stderr);
+          "Ctrl+C pauses; run the same command again to resume.\n", stream);
 }
 
 int wmain(int argc, wchar_t **argv) {
     qv_opts o = {0};
-    int quiet = 0, json = 0;
+    int quiet = 0, json = 0, help = 0;
     wchar_t headers[8192] = L"";
     for (int i = 1; i < argc; i++) {
         wchar_t *a = argv[i];
@@ -63,10 +64,12 @@ int wmain(int argc, wchar_t **argv) {
         else if (!wcscmp(a, L"-H") && more) { wcscat(headers, argv[++i]); wcscat(headers, L"\r\n"); }
         else if (!wcscmp(a, L"-q")) quiet = 1;
         else if (!wcscmp(a, L"--json")) json = 1;
-        else if (a[0] == L'-') { usage(); return 2; }
+        else if (!wcscmp(a, L"-h") || !wcscmp(a, L"--help")) help = 1;
+        else if (a[0] == L'-') { usage(stderr); return 2; }
         else o.url = a;
     }
-    if (!o.url) { usage(); return 2; }
+    if (help) { usage(stdout); return 0; }
+    if (!o.url) { usage(stderr); return 2; }
     if (headers[0]) o.headers = headers;
     if (o.conns > 0 && o.max_conns == 0) o.max_conns = o.conns > 16 ? o.conns : 16;
 
