@@ -64,9 +64,9 @@ def clean():
         os.remove(os.path.join(OUT, f))
 
 
-def run_quiver(name, args=(), split="prop", kill_after=None):
+def run_quiver(name, args=(), split="prop", kill_after=None, route="f"):
     env = dict(os.environ, QV_SPLIT=split)
-    cmd = [CLI, f"http://127.0.0.1:{PORT}/f/{name}", "-d", OUT, "-q", "--json", *args]
+    cmd = [CLI, f"http://127.0.0.1:{PORT}/{route}/{name}", "-d", OUT, "-q", "--json", *args]
     t0 = time.perf_counter()
     p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, text=True)
     if kill_after:
@@ -121,6 +121,9 @@ def scenario(title, server_kw, runs, name="mid.bin"):
 H = ensure_data()
 clean()
 fixed8 = ["-n", "8", "-N", "8"]
+
+scenario("302 redirect to /f/mid.bin", {},
+         [("quiver", lambda: run_quiver("mid.bin", route="r"))])
 
 scenario("throttled server: 2 MB/s per connection, 30 ms latency",
          dict(rate=2e6, latency=0.03),
